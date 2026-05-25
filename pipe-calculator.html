@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>化工管道管径/壁厚计算工具</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #e2e8f0;
+  min-height: 100vh;
+  padding: 20px;
+}
+.container { max-width: 1100px; margin: 0 auto; }
+
+/* Header */
+.header {
+  text-align: center;
+  padding: 30px 20px 20px;
+}
+.header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #60a5fa, #34d399);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+.header p { color: #94a3b8; font-size: 14px; }
+
+/* Layout */
+.main-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 10px;
+}
+@media (max-width: 768px) { .main-grid { grid-template-columns: 1fr; } }
+
+/* Cards */
+.card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  padding: 24px;
+}
+.card-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #f1f5f9;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.card-title .icon {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.icon-input { background: rgba(59,130,246,0.2); color: #60a5fa; }
+.icon-result { background: rgba(52,211,153,0.2); color: #34d399; }
+.icon-table { background: rgba(251,191,36,0.2); color: #fbbf24; }
+
+/* Form */
+.form-group { margin-bottom: 16px; }
+.form-group label {
+  display: block;
+  font-size: 13px;
+  color: #94a3b8;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+.form-row { display: flex; gap: 8px; align-items: center; }
+.form-row input, .form-row select {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: #e2e8f0;
+  font-size: 14px;
+  outline: none;
+  transition: all 0.3s;
+}
+.form-row input:focus, .form-row select:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96,165,250,0.15);
+}
+.form-row input { flex:1; }
+.form-row select { min-width: 100px; cursor: pointer; }
+.form-row select option { background: #1e293b; color: #e2e8f0; }
+
+.recommend-badge {
+  font-size: 11px;
+  background: rgba(52,211,153,0.15);
+  color: #34d399;
+  padding: 2px 8px;
+  border-radius: 20px;
+  display: inline-block;
+  margin-top: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.recommend-badge:hover { background: rgba(52,211,153,0.3); }
+
+.btn-calc {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+  margin-top: 8px;
+}
+.btn-calc:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(59,130,246,0.3);
+}
+.btn-calc:active { transform: translateY(0); }
+
+/* Results */
+.result-section { margin-bottom: 20px; }
+.result-section:last-child { margin-bottom: 0; }
+
+.result-label { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.result-value {
+  font-size: 28px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #34d399, #22c55e);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.result-value.warn {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.result-value.danger {
+  background: linear-gradient(135deg, #f87171, #ef4444);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.result-sub { font-size: 13px; color: #94a3b8; margin-top: 2px; }
+
+.result-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.result-card {
+  background: #0f172a;
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid #1e293b;
+}
+.result-card .rc-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+.result-card .rc-value { font-size: 22px; font-weight: 700; color: #e2e8f0; }
+.result-card .rc-unit { font-size: 13px; color: #64748b; margin-left: 2px; }
+.result-card .rc-note { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+
+.highlight-card {
+  background: linear-gradient(135deg, rgba(59,130,246,0.1), rgba(37,99,235,0.1));
+  border: 1px solid rgba(59,130,246,0.3);
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 16px;
+  text-align: center;
+}
+.highlight-card .pipe-size {
+  font-size: 36px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #60a5fa, #818cf8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.highlight-card .pipe-detail {
+  font-size: 14px;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+/* Status badges */
+.status-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.status-ok { background: rgba(52,211,153,0.15); color: #34d399; }
+.status-warn { background: rgba(251,191,36,0.15); color: #fbbf24; }
+.status-danger { background: rgba(248,113,113,0.15); color: #f87171; }
+
+/* Pipe Visual */
+.pipe-visual {
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
+}
+
+/* Table */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.data-table th {
+  background: #0f172a;
+  color: #94a3b8;
+  padding: 12px 14px;
+  text-align: left;
+  font-weight: 600;
+  border-bottom: 2px solid #334155;
+  position: sticky;
+  top: 0;
+}
+.data-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #1e293b;
+  color: #cbd5e1;
+}
+.data-table tr:hover td { background: rgba(59,130,246,0.05); }
+.data-table tr.selected td {
+  background: rgba(59,130,246,0.12);
+  color: #60a5fa;
+  font-weight: 600;
+}
+.data-table tr.selected .selected-badge {
+  font-size: 11px;
+  background: #3b82f6;
+  color: white;
+  padding: 1px 8px;
+  border-radius: 10px;
+}
+
+.table-scroll { max-height: 480px; overflow-y: auto; border-radius: 8px; }
+
+/* Info bar */
+.info-bar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.info-chip {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 24px;
+  padding: 8px 16px;
+  font-size: 13px;
+  color: #cbd5e1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.info-chip .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+.dot-laminar { background: #34d399; }
+.dot-transition { background: #fbbf24; }
+.dot-turbulent { background: #f87171; }
+
+/* Velocity gauge bar */
+.gauge-container {
+  margin-top: 12px;
+}
+.gauge-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #64748b;
+  margin-bottom: 6px;
+}
+.gauge-track {
+  height: 8px;
+  background: #0f172a;
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+}
+.gauge-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s ease, background 0.5s ease;
+}
+.gauge-marker {
+  position: absolute;
+  top: -4px;
+  width: 16px; height: 16px;
+  background: white;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  transition: left 0.5s ease;
+  border: 3px solid #3b82f6;
+  box-shadow: 0 0 8px rgba(59,130,246,0.5);
+}
+
+/* Warning area */
+.warning-box {
+  background: rgba(251,191,36,0.08);
+  border: 1px solid rgba(251,191,36,0.2);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: #fbbf24;
+  display: none;
+}
+.warning-box.show { display: block; }
+.warning-box.danger {
+  background: rgba(248,113,113,0.08);
+  border-color: rgba(248,113,113,0.2);
+  color: #f87171;
+}
+
+/* Footer */
+.footer {
+  text-align: center;
+  color: #475569;
+  font-size: 12px;
+  margin-top: 30px;
+  padding: 20px;
+}
+
+/* Pipe cross section SVG area */
+.pipe-svg-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 10px 0;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+/* Full width card */
+.full-width { grid-column: 1 / -1; }
+
+/* Section divider */
+.section-divider {
+  border: none;
+  border-top: 1px solid #334155;
+  margin: 20px 0;
+}
+
+/* Velocity range indicator */
+.range-bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.range-seg {
+  height: 100%;
+  transition: all 0.3s;
+}
+.range-low { background: #ef4444; }
+.range-ok { background: #22c55e; }
+.range-high { background: #ef4444; }
+
+/* Tooltip for flow regime */
+.tooltip-trigger {
+  border-bottom: 1px dashed #64748b;
+  cursor: help;
+}
+
+/* Flow type toggle */
+.flow-toggle {
+  display: flex;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.flow-toggle label {
+  flex: 1;
+  text-align: center;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.3s;
+  user-select: none;
+  font-weight: 500;
+  margin: 2px;
+  border-radius: 8px;
+}
+.flow-toggle input { display: none; }
+.flow-toggle input:checked + label {
+  background: #3b82f6;
+  color: white;
+}
+
+/* Mode tabs (管径计算 / 壁厚计算) */
+.mode-tabs {
+  display: flex;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.mode-tab {
+  flex: 1;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  transition: all 0.3s;
+  font-family: inherit;
+  margin: 2px;
+  border-radius: 10px;
+}
+.mode-tab.active {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: white;
+}
+.mode-tab:hover:not(.active) {
+  color: #94a3b8;
+  background: rgba(59,130,246,0.1);
+}
+
+/* Stress badge */
+.stress-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+.stress-auto { background: rgba(52,211,153,0.15); color: #34d399; }
+.stress-manual { background: rgba(251,191,36,0.15); color: #fbbf24; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>化工管道管径/壁厚计算工具</h1>
+    <p>管径计算 & 壁厚计算 (GB/T 20801)  |  支持 DN / NPS 标准管径匹配  |  雷诺数 & 压降校核</p>
+  </div>
+
+  <div class="main-grid">
+    <!-- Left: Input -->
+    <div class="card">
+      <div class="mode-tabs">
+        <button class="mode-tab active" data-tab="diameter" onclick="switchTab('diameter')">📐 管径计算</button>
+        <button class="mode-tab" data-tab="thickness" onclick="switchTab('thickness')">🛡 壁厚计算</button>
+      </div>
+
+      <!-- ============ Tab1: 管径计算 ============ -->
+      <div class="tab-content" id="tab-diameter">
+
+      <div class="form-group">
+        <label>流体介质</label>
+        <div class="form-row">
+          <select id="fluidType" style="flex:1; min-width:auto;">
+            <optgroup label="常见液体">
+              <option value="water" data-density="1000" data-viscosity="0.001" data-vel-min="1.5" data-vel-max="3.0">💧 水 (Water)</option>
+              <option value="oil_light" data-density="850" data-viscosity="0.005" data-vel-min="0.8" data-vel-max="2.0">🛢 轻质油品</option>
+              <option value="oil_heavy" data-density="920" data-viscosity="0.05" data-vel-min="0.5" data-vel-max="1.5">🛢 重质油品</option>
+              <option value="sulfuric_acid" data-density="1840" data-viscosity="0.025" data-vel-min="0.8" data-vel-max="1.5">⚗ 硫酸 (98%)</option>
+              <option value="naoh" data-density="1500" data-viscosity="0.004" data-vel-min="1.0" data-vel-max="2.0">⚗ 烧碱 (NaOH 40%)</option>
+              <option value="ethanol" data-density="789" data-viscosity="0.0012" data-vel-min="1.0" data-vel-max="2.5">🧪 乙醇</option>
+            </optgroup>
+            <optgroup label="气体与蒸汽">
+              <option value="steam_lp" data-density="0.6" data-viscosity="1.3e-5" data-vel-min="15" data-vel-max="30">♨ 低压蒸汽 (&lt;1MPa)</option>
+              <option value="steam_hp" data-density="3.0" data-viscosity="1.8e-5" data-vel-min="20" data-vel-max="40">♨ 中高压蒸汽</option>
+              <option value="air" data-density="1.2" data-viscosity="1.8e-5" data-vel-min="10" data-vel-max="20">💨 压缩空气</option>
+              <option value="nitrogen" data-density="1.15" data-viscosity="1.75e-5" data-vel-min="10" data-vel-max="20">🧪 氮气 (N₂)</option>
+              <option value="natural_gas" data-density="0.72" data-viscosity="1.1e-5" data-vel-min="15" data-vel-max="30">🔥 天然气</option>
+              <option value="hydrogen" data-density="0.084" data-viscosity="8.8e-6" data-vel-min="15" data-vel-max="25">🧪 氢气 (H₂)</option>
+            </optgroup>
+            <optgroup label="其他">
+              <option value="slurry" data-density="1200" data-viscosity="0.1" data-vel-min="0.5" data-vel-max="2.0">🪨 浆料/悬浮液</option>
+              <option value="custom">✏ 自定义介质...</option>
+            </optgroup>
+          </select>
+        </div>
+        <div id="customFluid" style="display:none; margin-top:8px;">
+          <div class="form-row" style="margin-bottom:6px;">
+            <input type="text" id="customName" placeholder="介质名称" style="flex:1; min-width:0;">
+          </div>
+          <div class="form-row" style="margin-bottom:6px;">
+            <input type="number" id="customDensity" placeholder="密度 (kg/m³)" step="any" style="flex:1; min-width:0;">
+            <input type="number" id="customViscosity" placeholder="动力粘度 (Pa·s)" step="any" style="flex:1; min-width:0;">
+          </div>
+          <div class="form-row">
+            <input type="number" id="customVelMin" placeholder="推荐最低流速 (m/s)" step="any" style="flex:1; min-width:0;">
+            <input type="number" id="customVelMax" placeholder="推荐最高流速 (m/s)" step="any" style="flex:1; min-width:0;">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>流量</label>
+        <div class="flow-toggle">
+          <input type="radio" name="flowType" id="flowTypeVol" value="vol" checked onchange="onFlowTypeChange()">
+          <label for="flowTypeVol">体积流量</label>
+          <input type="radio" name="flowType" id="flowTypeMass" value="mass" onchange="onFlowTypeChange()">
+          <label for="flowTypeMass">质量流量</label>
+        </div>
+        <div class="form-row">
+          <input type="number" id="flowRate" placeholder="输入流量值" step="any" value="50">
+          <select id="flowUnit">
+            <!-- 体积流量单位 (默认) -->
+            <option value="m3h" selected>m³/h</option>
+            <option value="m3s">m³/s</option>
+            <option value="Ls">L/s</option>
+            <option value="Lmin">L/min</option>
+            <option value="Nm3h">Nm³/h (标方)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>管内流速</label>
+        <div class="form-row">
+          <input type="number" id="velocity" placeholder="流速" step="any" value="2.0">
+          <span style="color:#64748b; font-size:14px; white-space:nowrap;">m/s</span>
+        </div>
+        <div id="velRecommend" class="recommend-badge" style="margin-top:6px;">
+          推荐范围: 1.5 ~ 3.0 m/s (点击应用推荐值)
+        </div>
+        <div class="range-bar" id="rangeBar">
+          <div class="range-seg range-low" style="width:0%"></div>
+          <div class="range-seg range-ok" style="width:100%"></div>
+          <div class="range-seg range-high" style="width:0%"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:10px; color:#64748b; margin-top:2px;">
+          <span>过低</span><span>推荐范围</span><span>过高</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>管道长度 (用于压降估算)</label>
+        <div class="form-row">
+          <input type="number" id="pipeLength" placeholder="管道长度" step="any" value="100">
+          <span style="color:#64748b; font-size:14px; white-space:nowrap;">m</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>管道粗糙度</label>
+        <div class="form-row">
+          <select id="roughness" style="flex:1; min-width:auto;">
+            <option value="0.046" data-label="无缝钢管 (新)">无缝钢管 (新) - ε=0.046mm</option>
+            <option value="0.15" data-label="碳钢管 (轻微腐蚀)">碳钢管 (轻微腐蚀) - ε=0.15mm</option>
+            <option value="0.5" data-label="碳钢管 (中等腐蚀)">碳钢管 (中等腐蚀) - ε=0.5mm</option>
+            <option value="0.0015" data-label="不锈钢管">不锈钢管 - ε=0.0015mm</option>
+            <option value="0.01" data-label="塑料管 (PE/PVC)">塑料管 (PE/PVC) - ε=0.01mm</option>
+            <option value="0.25" data-label="铸铁管">铸铁管 - ε=0.25mm</option>
+            <option value="0.003" data-label="铜管/黄铜管">铜管/黄铜管 - ε=0.003mm</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>管径系列 (GB/T 12459-2017)</label>
+        <div class="form-row">
+          <select id="pipeSeries" style="flex:1; min-width:auto;">
+            <option value="1">系列I (A系列, 英制管)</option>
+            <option value="2" selected>系列II (B系列, 公制管)</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn-calc" onclick="calculate()">🔍 计算管径</button>
+      </div><!-- end tab-diameter -->
+
+      <!-- ============ Tab2: 壁厚计算 ============ -->
+      <div class="tab-content" id="tab-thickness" style="display:none;">
+        <div class="form-group">
+          <label>管道材质</label>
+          <div class="form-row">
+            <select id="wtMaterial" style="flex:1; min-width:auto;" onchange="onMaterialChange()">
+              <optgroup label="碳素钢">
+                <option value="20">20 (GB/T 8163)</option>
+                <option value="20G" selected>20G (GB/T 5310)</option>
+                <option value="Q235B">Q235B</option>
+                <option value="Q345B">Q345B / 16Mn</option>
+              </optgroup>
+              <optgroup label="低合金耐热钢">
+                <option value="15CrMoG">15CrMoG (GB/T 5310)</option>
+                <option value="12Cr1MoVG">12Cr1MoVG (GB/T 5310)</option>
+              </optgroup>
+              <optgroup label="奥氏体不锈钢">
+                <option value="304">06Cr19Ni10 / 304</option>
+                <option value="304L">022Cr19Ni10 / 304L</option>
+                <option value="316">06Cr17Ni12Mo2 / 316</option>
+                <option value="316L">022Cr17Ni12Mo2 / 316L</option>
+              </optgroup>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>设计温度</label>
+          <div class="form-row">
+            <input type="number" id="wtTemp" placeholder="温度" step="any" value="200" onchange="onTempChange()">
+            <span style="color:#64748b; font-size:14px; white-space:nowrap;">°C</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>许用应力 [σ]ᵗ <span style="font-size:11px; color:#64748b;">(GB/T 20801.2)</span></label>
+          <div class="form-row">
+            <input type="number" id="wtStress" placeholder="许用应力" step="any" value="135">
+            <span style="color:#64748b; font-size:14px; white-space:nowrap;">MPa</span>
+          </div>
+          <div id="stressNote"></div>
+        </div>
+
+        <div class="form-group">
+          <label>管道外径</label>
+          <div class="form-row">
+            <select id="wtDNSel" style="min-width:80px;" onchange="onWTDNChange()">
+              <option value="">手动输入</option>
+            </select>
+            <input type="number" id="wtOD" placeholder="外径" step="any" value="325" style="flex:1; min-width:0;">
+            <span style="color:#64748b; font-size:14px; white-space:nowrap;">mm</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>设计压力</label>
+          <div class="form-row">
+            <input type="number" id="wtPressure" placeholder="设计压力" step="any" value="2.5">
+            <span style="color:#64748b; font-size:14px; white-space:nowrap;">MPa</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>焊接接头系数 E</label>
+          <div class="form-row">
+            <select id="wtEfficiency" style="flex:1; min-width:auto;">
+              <option value="1.0" selected>1.0 (无缝钢管)</option>
+              <option value="0.95">0.95 (双面焊,100%RT)</option>
+              <option value="0.85">0.85 (双面焊,抽检)</option>
+              <option value="0.80">0.80 (单面焊,100%RT)</option>
+              <option value="0.70">0.70 (单面焊,抽检)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>腐蚀裕量 C₁</label>
+          <div class="form-row">
+            <input type="number" id="wtCorrosion" placeholder="腐蚀裕量" step="any" value="1.5" onchange="onC1Manual()">
+            <span style="color:#64748b; font-size:14px; white-space:nowrap;">mm</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label><span style="font-size:11px; color:#64748b;">按工况推荐 C₁</span></label>
+          <div class="form-row">
+            <select id="wtCorrosionPreset" style="flex:1; min-width:auto;" onchange="onC1Preset()">
+              <option value="" selected>-- 选取工况自动推荐 --</option>
+              <option value="1.5" data-note="碳钢,非腐蚀">碳钢 + 非腐蚀介质 (水/蒸汽/N₂) → 1.5mm</option>
+              <option value="2.0" data-note="碳钢,微腐蚀">碳钢 + 微腐蚀介质 (弱酸碱/含硫油品) → 2.0mm</option>
+              <option value="3.0" data-note="碳钢,中腐蚀">碳钢 + 中腐蚀介质 (有机酸/冷却水) → 3.0mm</option>
+              <option value="4.5" data-note="碳钢,强腐蚀">碳钢 + 强腐蚀介质 (浓酸/H₂S/CO₂) → 4.5mm</option>
+              <option value="6.0" data-note="碳钢,严重腐蚀">碳钢 + 严重腐蚀 (高温强酸/临氢) → 6.0mm</option>
+              <option value="0.0" data-note="不锈钢,一般">不锈钢 + 一般介质 → 0mm</option>
+              <option value="1.0" data-note="不锈钢,腐蚀">不锈钢 + 腐蚀介质 → 1.0mm</option>
+              <option value="-1" data-note="自定义">✏ 手动输入 (不加推荐值)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>制造负偏差率 C₂% <span style="font-size:11px; color:#64748b;">(GB/T 8163: 壁厚≤15 → 12.5%, >15 → 10%)</span></label>
+          <div class="form-row">
+            <input type="number" id="wtTolPct" placeholder="负偏差率" step="any" value="12.5" onchange="updateTolNote()">
+            <span style="color:#64748b; font-size:14px; white-space:nowrap;">%</span>
+          </div>
+          <div id="tolNote" style="font-size:11px; color:#94a3b8; margin-top:4px;">C₂ = 负偏差率 × 名义壁厚 (由 GB/T 8163 确定)</div>
+        </div>
+
+        <div class="form-row" style="gap:8px; margin-bottom:8px;">
+          <button class="btn-calc" onclick="calcWallThickness()" style="flex:1;">🛡 计算壁厚</button>
+        </div>
+        <button class="btn-calc" onclick="switchTab('diameter'); calculate();" style="background:linear-gradient(135deg,#334155,#1e293b); margin-top:0;">
+          📐 切换到管径计算
+        </button>
+      </div><!-- end tab-thickness -->
+    </div>
+
+    <!-- Right: Results -->
+    <div class="card" id="resultsCard">
+      <div class="card-title">
+        <div class="icon icon-result">📊</div>
+        计算结果
+      </div>
+      <div id="resultsContent" style="color:#64748b; text-align:center; padding:40px 0;">
+        <div style="font-size:48px; margin-bottom:12px;">📏</div>
+        <div>请先输入参数，然后点击"计算管径"</div>
+        <div style="font-size:12px; margin-top:4px;">或按 Enter 键快速计算</div>
+      </div>
+    </div>
+
+    <!-- Full width: Pipe Standard Table -->
+    <div class="card full-width" id="tableCard" style="display:none;">
+      <div class="card-title">
+        <div class="icon icon-table">📋</div>
+        标准管径对照表 (GB/T 12459-2017 钢制对焊管件 - Sch40, 系列I & II)
+        <span style="font-size:12px; color:#64748b; font-weight:400; margin-left:auto;" id="tableNote"></span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table" id="pipeTable">
+          <thead>
+            <tr>
+              <th>DN</th>
+              <th>外径 OD (mm)</th>
+              <th>壁厚 t (mm)</th>
+              <th>内径 ID (mm)</th>
+              <th>通流面积 (cm²)</th>
+              <th>NPS</th>
+            </tr>
+          </thead>
+          <tbody id="pipeTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    化工管道管径/壁厚计算工具 v2.0  |  计算结果仅供参考，工程设计请以专业规范为准
+  </div>
+</div>
+
+<script>
+// ==================== 管道数据库 ====================
+// GB/T 12459-2017 钢制对焊管件 Sch40 系列1(英制管) 和 系列2(公制管)
+const pipeDatabase = [
+  { dn: "DN15",  od1: 21.3,  od2: 18,   wt1: 2.8, wt2: 2.5, id1: 15.7,  id2: 13.0,  nps: "1/2\"" },
+  { dn: "DN20",  od1: 26.9,  od2: 25,   wt1: 2.8, wt2: 2.5, id1: 21.3,  id2: 20.0,  nps: "3/4\"" },
+  { dn: "DN25",  od1: 33.7,  od2: 32,   wt1: 3.2, wt2: 2.5, id1: 27.3,  id2: 27.0,  nps: "1\"" },
+  { dn: "DN32",  od1: 42.4,  od2: 38,   wt1: 3.5, wt2: 3.0, id1: 35.4,  id2: 32.0,  nps: "1-1/4\"" },
+  { dn: "DN40",  od1: 48.3,  od2: 45,   wt1: 3.5, wt2: 3.0, id1: 41.3,  id2: 39.0,  nps: "1-1/2\"" },
+  { dn: "DN50",  od1: 60.3,  od2: 57,   wt1: 3.8, wt2: 3.5, id1: 52.7,  id2: 50.0,  nps: "2\"" },
+  { dn: "DN65",  od1: 76.1,  od2: 76,   wt1: 4.0, wt2: 4.0, id1: 68.1,  id2: 68.0,  nps: "2-1/2\"" },
+  { dn: "DN80",  od1: 88.9,  od2: 89,   wt1: 4.0, wt2: 4.0, id1: 80.9,  id2: 81.0,  nps: "3\"" },
+  { dn: "DN100", od1: 114.3, od2: 108,  wt1: 4.0, wt2: 4.0, id1: 106.3, id2: 100.0, nps: "4\"" },
+  { dn: "DN125", od1: 139.7, od2: 133,  wt1: 4.0, wt2: 4.0, id1: 131.7, id2: 125.0, nps: "5\"" },
+  { dn: "DN150", od1: 168.3, od2: 159,  wt1: 4.5, wt2: 4.5, id1: 159.3, id2: 150.0, nps: "6\"" },
+  { dn: "DN200", od1: 219.1, od2: 219,  wt1: 6.0, wt2: 6.0, id1: 207.1, id2: 207.0, nps: "8\"" },
+  { dn: "DN250", od1: 273.0, od2: 273,  wt1: 6.5, wt2: 6.5, id1: 260.0, id2: 260.0, nps: "10\"" },
+  { dn: "DN300", od1: 323.9, od2: 325,  wt1: 7.0, wt2: 7.0, id1: 309.9, id2: 311.0, nps: "12\"" },
+  { dn: "DN350", od1: 355.6, od2: 377,  wt1: 8.0, wt2: 7.0, id1: 339.6, id2: 363.0, nps: "14\"" },
+  { dn: "DN400", od1: 406.4, od2: 426,  wt1: 8.0, wt2: 8.0, id1: 390.4, id2: 410.0, nps: "16\"" },
+  { dn: "DN450", od1: 457.0, od2: 480,  wt1: 8.0, wt2: 8.0, id1: 441.0, id2: 464.0, nps: "18\"" },
+  { dn: "DN500", od1: 508.0, od2: 530,  wt1: 9.0, wt2: 9.0, id1: 490.0, id2: 512.0, nps: "20\"" },
+  { dn: "DN600", od1: 610.0, od2: 630,  wt1: 10.0, wt2: 10.0, id1: 590.0, id2: 610.0, nps: "24\"" },
+];
+
+// 辅助函数：根据系列号获取字段值
+function getField(pipe, series, field) {
+  return pipe[field + series]; // e.g. pipe.od1 or pipe.od2
+}
+
+// ==================== 许用应力数据库 (GB/T 20801.2-2020 表A.1) ====================
+// 温度梯度: 40, 65, 100, 150, 200, 250, 300, 325, 350, 375, 400, 425, 450, 475, 500, 525, 550, 575, 600, 625, 650
+const materialDB = {
+  '20': {
+    name: '20 (GB/T 8163)', type: 'ferritic',
+    stresses: {40:137, 65:137, 100:137, 150:137, 200:137, 250:132, 300:126, 325:122, 350:118, 375:115, 400:113, 425:104, 450:88, 475:66}
+  },
+  '20G': {
+    name: '20G (GB/T 5310)', type: 'ferritic',
+    stresses: {40:137, 65:137, 100:137, 150:137, 200:137, 250:132, 300:126, 325:122, 350:118, 375:115, 400:113, 425:104, 450:88, 475:66}
+  },
+  'Q235B': {
+    name: 'Q235B', type: 'ferritic',
+    stresses: {40:113, 65:113, 100:113, 150:113, 200:105, 250:91, 300:77}
+  },
+  'Q345B': {
+    name: 'Q345B / 16Mn', type: 'ferritic',
+    stresses: {40:163, 65:163, 100:163, 150:163, 200:159, 250:150, 300:141, 325:138, 350:134, 375:131, 400:127}
+  },
+  '15CrMoG': {
+    name: '15CrMoG (GB/T 5310)', type: 'ferritic',
+    stresses: {40:147, 65:147, 100:147, 150:144, 200:141, 250:138, 300:135, 325:134, 350:133, 375:134, 400:134, 425:131, 450:128, 475:125, 500:102, 525:75, 550:51, 575:30}
+  },
+  '12Cr1MoVG': {
+    name: '12Cr1MoVG (GB/T 5310)', type: 'ferritic',
+    stresses: {40:152, 65:152, 100:147, 150:144, 200:141, 250:138, 300:135, 325:134, 350:133, 375:134, 400:139, 425:139, 450:139, 475:138, 500:130, 525:106, 550:70, 575:52}
+  },
+  '304': {
+    name: '06Cr19Ni10 / 304', type: 'austenitic',
+    stresses: {40:137, 65:137, 100:137, 150:137, 200:131, 250:122, 300:114, 325:112, 350:110, 375:106, 400:103, 425:100, 450:97, 475:94, 500:92, 525:90, 550:87, 575:85, 600:79, 625:72, 650:64}
+  },
+  '304L': {
+    name: '022Cr19Ni10 / 304L', type: 'austenitic',
+    stresses: {40:117, 65:117, 100:113, 150:109, 200:103, 250:98, 300:93, 325:92, 350:90, 375:89, 400:88.7, 425:86.5, 450:85, 475:83, 500:81}
+  },
+  '316': {
+    name: '06Cr17Ni12Mo2 / 316', type: 'austenitic',
+    stresses: {40:137, 65:137, 100:137, 150:137, 200:134, 250:126, 300:118, 325:117, 350:115, 375:113, 400:110, 425:108, 450:106, 475:104, 500:103, 525:101, 550:99, 575:96, 600:93}
+  },
+  '316L': {
+    name: '022Cr17Ni12Mo2 / 316L', type: 'austenitic',
+    stresses: {40:117, 65:117, 100:115, 150:111, 200:107, 250:101, 300:96, 325:95, 350:93, 375:90, 400:87.6, 425:86.7, 450:86, 475:85, 500:84}
+  }
+};
+
+function getAllowableStress(materialKey, temp) {
+  const mat = materialDB[materialKey];
+  if (!mat) return null;
+  const pts = mat.stresses;
+  const temps = Object.keys(pts).map(Number).sort((a,b) => a - b);
+
+  if (temp <= temps[0]) return pts[temps[0]];
+  if (temp >= temps[temps.length - 1]) return pts[temps[temps.length - 1]];
+
+  // 线性插值
+  for (let i = 0; i < temps.length - 1; i++) {
+    if (temp >= temps[i] && temp <= temps[i+1]) {
+      const t1 = temps[i], t2 = temps[i+1];
+      const s1 = pts[t1], s2 = pts[t2];
+      return s1 + (s2 - s1) * (temp - t1) / (t2 - t1);
+    }
+  }
+  return null;
+}
+
+function getYFactor(matKey) {
+  // GB/T 20801.3: 铁素体钢 Y=0.4, 奥氏体不锈钢 Y=0.4
+  return 0.4;
+}
+
+// ==================== 选项卡切换 ====================
+let activeTab = 'diameter';
+let savedResultsDiameter = ''; // 保存管径计算结果HTML
+let savedResultsThickness = ''; // 保存壁厚计算结果HTML
+
+function switchTab(tab) {
+  if (activeTab === tab) return;
+  activeTab = tab;
+  saveState(); // 切换前保存当前状态
+
+  document.querySelectorAll('.mode-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === tab);
+  });
+  document.getElementById('tab-diameter').style.display = (tab === 'diameter') ? '' : 'none';
+  document.getElementById('tab-thickness').style.display = (tab === 'thickness') ? '' : 'none';
+
+  // 切换结果区域标题
+  const resultsTitle = document.querySelector('#resultsCard .card-title');
+  if (resultsTitle) {
+    resultsTitle.innerHTML = (tab === 'diameter')
+      ? '<div class="icon icon-result">📊</div> 管径计算结果'
+      : '<div class="icon icon-result">🛡</div> 壁厚计算结果';
+  }
+
+  // 恢复该选项卡之前的结果（不清空！）
+  document.getElementById('tableCard').style.display = (tab === 'thickness') ? 'none' : '';
+  if (tab === 'diameter') {
+    document.getElementById('resultsContent').innerHTML = savedResultsDiameter ||
+      '<div style="color:#64748b; text-align:center; padding:40px 0;"><div style="font-size:48px; margin-bottom:12px;">📏</div><div>请先输入参数，然后点击"计算管径"</div><div style="font-size:12px; margin-top:4px;">或按 Enter 键快速计算</div></div>';
+  } else {
+    document.getElementById('resultsContent').innerHTML = savedResultsThickness ||
+      '<div style="color:#64748b; text-align:center; padding:40px 0;"><div style="font-size:48px; margin-bottom:12px;">🛡</div><div>请填写壁厚计算参数，然后点击"计算壁厚"</div></div>';
+  }
+}
+
+// ==================== 状态持久化 (localStorage) ====================
+function saveState() {
+  const state = {
+    activeTab: activeTab,
+    // 管径计算
+    fluidType: document.getElementById('fluidType').value,
+    customName: document.getElementById('customName')?.value || '',
+    customDensity: document.getElementById('customDensity')?.value || '',
+    customViscosity: document.getElementById('customViscosity')?.value || '',
+    customVelMin: document.getElementById('customVelMin')?.value || '',
+    customVelMax: document.getElementById('customVelMax')?.value || '',
+    flowRate: document.getElementById('flowRate').value,
+    flowUnit: document.getElementById('flowUnit').value,
+    flowType: document.querySelector('input[name="flowType"]:checked')?.value || 'vol',
+    velocity: document.getElementById('velocity').value,
+    pipeLength: document.getElementById('pipeLength').value,
+    roughness: document.getElementById('roughness').value,
+    pipeSeries: document.getElementById('pipeSeries').value,
+    // 壁厚计算
+    wtMaterial: document.getElementById('wtMaterial').value,
+    wtTemp: document.getElementById('wtTemp').value,
+    wtStress: document.getElementById('wtStress').value,
+    wtOD: document.getElementById('wtOD').value,
+    wtPressure: document.getElementById('wtPressure').value,
+    wtEfficiency: document.getElementById('wtEfficiency').value,
+    wtCorrosion: document.getElementById('wtCorrosion').value,
+    wtTolPct: document.getElementById('wtTolPct').value,
+    wtCorrosionPreset: document.getElementById('wtCorrosionPreset').value,
+    // 自定义流体显示状态
+    customFluidVisible: document.getElementById('customFluid').style.display === 'block',
+  };
+  localStorage.setItem('pipe-calc-state', JSON.stringify(state));
+}
+
+function loadState() {
+  const saved = localStorage.getItem('pipe-calc-state');
+  if (!saved) return;
+  try {
+    const s = JSON.parse(saved);
+    // 管径计算
+    if (s.fluidType) { document.getElementById('fluidType').value = s.fluidType; }
+    if (s.customName) document.getElementById('customName').value = s.customName;
+    if (s.customDensity) document.getElementById('customDensity').value = s.customDensity;
+    if (s.customViscosity) document.getElementById('customViscosity').value = s.customViscosity;
+    if (s.customVelMin) document.getElementById('customVelMin').value = s.customVelMin;
+    if (s.customVelMax) document.getElementById('customVelMax').value = s.customVelMax;
+    if (s.flowRate) document.getElementById('flowRate').value = s.flowRate;
+    if (s.flowUnit) document.getElementById('flowUnit').value = s.flowUnit;
+    if (s.velocity) document.getElementById('velocity').value = s.velocity;
+    if (s.pipeLength) document.getElementById('pipeLength').value = s.pipeLength;
+    if (s.roughness) document.getElementById('roughness').value = s.roughness;
+    if (s.pipeSeries) document.getElementById('pipeSeries').value = s.pipeSeries;
+    // 流量类型切换
+    if (s.flowType) {
+      const radio = document.querySelector(`input[name="flowType"][value="${s.flowType}"]`);
+      if (radio) { radio.checked = true; onFlowTypeChange(); }
+    }
+    // 自定义流体面板
+    if (s.customFluidVisible) {
+      document.getElementById('customFluid').style.display = 'block';
+    }
+    // 壁厚计算
+    if (s.wtMaterial) document.getElementById('wtMaterial').value = s.wtMaterial;
+    if (s.wtTemp) document.getElementById('wtTemp').value = s.wtTemp;
+    if (s.wtStress) document.getElementById('wtStress').value = s.wtStress;
+    if (s.wtOD) document.getElementById('wtOD').value = s.wtOD;
+    if (s.wtPressure) document.getElementById('wtPressure').value = s.wtPressure;
+    if (s.wtEfficiency) document.getElementById('wtEfficiency').value = s.wtEfficiency;
+    if (s.wtCorrosion) document.getElementById('wtCorrosion').value = s.wtCorrosion;
+    if (s.wtTolPct) document.getElementById('wtTolPct').value = s.wtTolPct;
+    if (s.wtCorrosionPreset) document.getElementById('wtCorrosionPreset').value = s.wtCorrosionPreset;
+    // 恢复选项卡
+    if (s.activeTab && s.activeTab !== activeTab) {
+      activeTab = s.activeTab;
+      switchTabDirect(s.activeTab);
+    }
+    // 更新流速范围条和许用应力
+    updateRangeBar();
+    onTempChange();
+    updateTolNote();
+  } catch(e) { console.log('loadState error:', e); }
+}
+
+function switchTabDirect(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.mode-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === tab);
+  });
+  document.getElementById('tab-diameter').style.display = (tab === 'diameter') ? '' : 'none';
+  document.getElementById('tab-thickness').style.display = (tab === 'thickness') ? '' : 'none';
+  const resultsTitle = document.querySelector('#resultsCard .card-title');
+  if (resultsTitle) {
+    resultsTitle.innerHTML = (tab === 'diameter')
+      ? '<div class="icon icon-result">📊</div> 管径计算结果'
+      : '<div class="icon icon-result">🛡</div> 壁厚计算结果';
+  }
+  document.getElementById('tableCard').style.display = (tab === 'thickness') ? 'none' : '';
+}
+
+// 监听所有输入变化自动保存
+function bindAutoSave() {
+  const ids = ['fluidType','flowRate','flowUnit','velocity','pipeLength','roughness','pipeSeries',
+               'wtMaterial','wtTemp','wtStress','wtOD','wtPressure','wtEfficiency','wtCorrosion','wtTolPct',
+               'customName','customDensity','customViscosity','customVelMin','customVelMax','wtCorrosionPreset'];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', saveState);
+    if (el && el.tagName === 'INPUT' && el.type === 'number') {
+      el.addEventListener('input', function() {
+        // 防抖：延迟保存
+        clearTimeout(el._saveTimer);
+        el._saveTimer = setTimeout(saveState, 200);
+      });
+    }
+  });
+  // 流量类型radio
+  document.querySelectorAll('input[name="flowType"]').forEach(r => {
+    r.addEventListener('change', saveState);
+  });
+}
+
+// ==================== C₁ 工况推荐 ====================
+function onC1Preset() {
+  const val = document.getElementById('wtCorrosionPreset').value;
+  if (val === '' || val === '-1') return;
+  document.getElementById('wtCorrosion').value = val;
+  saveState();
+}
+
+function onC1Manual() {
+  document.getElementById('wtCorrosionPreset').value = '';
+  saveState();
+}
+
+// ==================== 壁厚计算相关事件 ====================
+function onMaterialChange() {
+  onTempChange(); // 重新查应力
+}
+
+function onTempChange() {
+  const mat = document.getElementById('wtMaterial').value;
+  const temp = parseFloat(document.getElementById('wtTemp').value);
+  if (isNaN(temp)) return;
+
+  const stress = getAllowableStress(mat, temp);
+  const matName = materialDB[mat].name;
+
+  if (stress !== null) {
+    document.getElementById('wtStress').value = Math.round(stress);
+    document.getElementById('stressNote').innerHTML =
+      `<span class="stress-badge stress-auto">📖 ${matName} @ ${temp}°C → [σ]ᵗ = ${Math.round(stress)} MPa (自动查表)</span>`;
+  } else {
+    document.getElementById('stressNote').innerHTML =
+      `<span class="stress-badge stress-manual">⚠ 该温度超出数据范围，请手动输入许用应力</span>`;
+  }
+}
+
+function onWTDNChange() {
+  const dnSel = document.getElementById('wtDNSel').value;
+  if (!dnSel) return;
+  const parts = dnSel.split('_');
+  const series = parseInt(parts[1]);
+  const pipe = pipeDatabase.find(p => p.dn === parts[0]);
+  if (pipe) {
+    document.getElementById('wtOD').value = getField(pipe, series, 'od');
+  }
+}
+
+// 初始化壁厚DN选择器
+function initWTDNSelect() {
+  const sel = document.getElementById('wtDNSel');
+  pipeDatabase.forEach(p => {
+    sel.innerHTML += `<option value="${p.dn}_2">${p.dn} (系列II: Ø${p.od2})</option>`;
+    sel.innerHTML += `<option value="${p.dn}_1">${p.dn} (系列I: Ø${p.od1})</option>`;
+  });
+}
+
+// ==================== 壁厚计算 ====================
+function calcWallThickness() {
+  const P = parseFloat(document.getElementById('wtPressure').value); // MPa
+  const D = parseFloat(document.getElementById('wtOD').value); // mm
+  const sigma = parseFloat(document.getElementById('wtStress').value); // MPa
+  const E = parseFloat(document.getElementById('wtEfficiency').value);
+  const C1 = parseFloat(document.getElementById('wtCorrosion').value) || 0; // mm
+  const C2Rate = parseFloat(document.getElementById('wtTolPct').value) / 100 || 0; // 负偏差率
+  const matKey = document.getElementById('wtMaterial').value;
+  const temp = parseFloat(document.getElementById('wtTemp').value);
+  const Y = getYFactor(matKey);
+
+  if (!P || P <= 0) { alert('请输入有效的设计压力'); return; }
+  if (!D || D <= 0) { alert('请输入有效的管道外径'); return; }
+  if (!sigma || sigma <= 0) { alert('请输入有效的许用应力'); return; }
+
+  // GB/T 20801.3 式(1): t = P·Do / [2·([σ]ᵗ·E + P·Y)]
+  const tCalc = (P * D) / (2 * (sigma * E + P * Y)); // 计算厚度 mm
+
+  // 设计厚度: 考虑腐蚀裕量 C₁ 和制造负偏差 C₂
+  // 名义壁厚需满足: t_nom × (1 - C₂%) ≥ t_s + C₁
+  // 因此设计厚度 t_d = (t_s + C₁) / (1 - C₂%) = t_s + C₁ + C₂
+  const tDesign = (tCalc + C1) / (1 - C2Rate - 1e-9); // 设计厚度 mm (含C₁和C₂)
+  const C2 = tDesign * C2Rate; // C₂具体值 (制造负偏差量)
+  const tNominal = Math.ceil(tDesign * 2) / 2; // 圆整到 0.5mm
+
+  // 查找对应标准管壁厚
+  let matchPipe = null;
+  for (const p of pipeDatabase) {
+    if (p.od1 >= D || p.od2 >= D) {
+      matchPipe = p; break;
+    }
+  }
+
+  const matName = materialDB[matKey].name;
+
+  let resultsHtml = `
+    <div class="highlight-card">
+      <div style="font-size:13px; color:#94a3b8; margin-bottom:4px;">壁厚计算结果 (GB/T 20801.3)</div>
+      <div class="pipe-size">${tNominal.toFixed(1)} mm</div>
+      <div class="pipe-detail">推荐名义壁厚 (圆整至 0.5mm) | t_d = t_s + C₁ + C₂ = ${tCalc.toFixed(2)} + ${C1} + ${C2.toFixed(2)} = ${tDesign.toFixed(2)}mm</div>
+    </div>
+
+    <div class="result-grid" style="margin-top:16px;">
+      <div class="result-card">
+        <div class="rc-label">计算厚度 t<sub>s</sub></div>
+        <div class="rc-value">${tCalc.toFixed(2)}<span class="rc-unit">mm</span></div>
+        <div class="rc-note">tₛ = PD₀ / 2([σ]ᵗE + PY)</div>
+      </div>
+      <div class="result-card">
+        <div class="rc-label">设计厚度 t<sub>d</sub></div>
+        <div class="rc-value">${tDesign.toFixed(2)}<span class="rc-unit">mm</span></div>
+        <div class="rc-note">tₛ + C₁(${C1}) + C₂(${C2.toFixed(2)})</div>
+      </div>
+      <div class="result-card">
+        <div class="rc-label">许用应力 [σ]ᵗ</div>
+        <div class="rc-value">${sigma.toFixed(0)}<span class="rc-unit">MPa</span></div>
+        <div class="rc-note">${matName} @ ${temp}°C, E=${E}</div>
+      </div>
+      <div class="result-card">
+        <div class="rc-label">参数汇总</div>
+        <div class="rc-value" style="font-size:16px; color:#94a3b8;">P=${P}MPa | D₀=${D}mm</div>
+        <div class="rc-note">C₁=${C1}mm | C₂=${C2.toFixed(2)}mm (${(C2Rate*100).toFixed(1)}%) | Y=${Y}</div>
+      </div>
+    </div>
+
+    <div class="info-bar">
+      <div class="info-chip">📐 P = ${P} MPa</div>
+      <div class="info-chip">📏 D₀ = ${D} mm</div>
+      <div class="info-chip">🛡 [σ]ᵗ = ${sigma.toFixed(0)} MPa</div>
+      <div class="info-chip">🔧 E = ${E}</div>
+      <div class="info-chip">📉 C₂ = ${(C2Rate*100).toFixed(1)}%</div>
+    </div>`;
+
+  // 壁厚校核提示
+  if (tDesign < 2.0) {
+    resultsHtml += `<div class="warning-box show">⚠ 设计厚度过薄 (${tDesign.toFixed(2)}mm)，请检查输入参数或考虑最小壁厚要求</div>`;
+  }
+  if (matchPipe) {
+    const series = parseInt(document.getElementById('pipeSeries').value);
+    const stdWT = getField(matchPipe, series, 'wt');
+    resultsHtml += `<div class="warning-box show" style="background:rgba(52,211,153,0.08);border-color:rgba(52,211,153,0.2);color:#34d399;">
+      💡 参考: 最近标准管径 ${matchPipe.dn} (OD=${getField(matchPipe,series,'od')}mm) 的标准 Sch40 壁厚为 ${stdWT}mm</div>`;
+  }
+  if (tNominal > 30) {
+    resultsHtml += `<div class="warning-box show danger">⚠ 壁厚超过 30mm，请确认设计参数或考虑提高材料等级</div>`;
+  }
+
+  // 管道截面SVG
+  const innerD = D - 2 * tNominal;
+  if (innerD > 0) {
+    resultsHtml += `
+    <div style="margin-top:16px; text-align:center;">
+      ${generatePipeSVG(D, innerD)}
+      <div style="font-size:12px; color:#64748b; margin-top:6px;">
+        壁厚截面示意 | OD: ${D}mm | t = ${tNominal.toFixed(1)}mm | ID: ${innerD.toFixed(1)}mm
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('resultsContent').innerHTML = resultsHtml;
+  document.getElementById('resultsCard').style.display = '';
+  document.getElementById('tableCard').style.display = 'none';
+  savedResultsThickness = resultsHtml; // 保存结果
+}
+
+// 初始化工况
+onTempChange();
+initWTDNSelect();
+
+// 更新C2说明
+function updateTolNote() {
+  const pct = parseFloat(document.getElementById('wtTolPct').value) || 12.5;
+  document.getElementById('tolNote').innerHTML =
+    `名义壁厚需满足: t<sub>nom</sub> × (1 - ${pct}%) ≥ t<sub>s</sub> + C₁  |  C₂ = t<sub>nom</sub> × ${pct}%`;
+}
+updateTolNote();
+
+// ==================== 事件监听 ====================
+document.getElementById('fluidType').addEventListener('change', onFluidChange);
+document.getElementById('velocity').addEventListener('input', updateRangeBar);
+document.getElementById('pipeSeries').addEventListener('change', function() {
+  // 系列切换后若有已选管径则刷新表格
+  const series = parseInt(this.value);
+  const tableCard = document.getElementById('tableCard');
+  if (tableCard.style.display !== 'none') {
+    const selDN = document.getElementById('tableNote').textContent.match(/DN\d+/);
+    if (selDN) {
+      const pipe = pipeDatabase.find(p => p.dn === selDN[0]);
+      if (pipe) renderPipeTable(pipe, series);
+    }
+  }
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') calculate();
+});
+
+// 初始设置
+onFluidChange();
+
+function onFluidChange() {
+  const sel = document.getElementById('fluidType');
+  const opt = sel.options[sel.selectedIndex];
+  const customDiv = document.getElementById('customFluid');
+
+  if (sel.value === 'custom') {
+    customDiv.style.display = 'block';
+    updateRangeBar();
+    return;
+  }
+  customDiv.style.display = 'none';
+
+  const velMin = parseFloat(opt.dataset.velMin);
+  const velMax = parseFloat(opt.dataset.velMax);
+  const velMid = ((velMin + velMax) / 2).toFixed(1);
+
+  document.getElementById('velocity').value = velMid;
+  document.getElementById('velRecommend').innerHTML =
+    `推荐范围: ${velMin} ~ ${velMax} m/s (点击应用中间值)`;
+
+  document.getElementById('velRecommend').onclick = function() {
+    document.getElementById('velocity').value = velMid;
+    updateRangeBar();
+  };
+
+  updateRangeBar();
+}
+
+function updateRangeBar() {
+  const velocity = parseFloat(document.getElementById('velocity').value) || 0;
+  const sel = document.getElementById('fluidType');
+  const opt = sel.options[sel.selectedIndex];
+
+  let velMin, velMax;
+  if (sel.value === 'custom') {
+    velMin = parseFloat(document.getElementById('customVelMin').value) || 0;
+    velMax = parseFloat(document.getElementById('customVelMax').value) || 10;
+    if (velMin === 0 && velMax === 10) {
+      document.getElementById('rangeBar').style.display = 'none';
+      return;
+    }
+  } else {
+    velMin = parseFloat(opt.dataset.velMin);
+    velMax = parseFloat(opt.dataset.velMax);
+  }
+
+  document.getElementById('rangeBar').style.display = 'flex';
+  const range = velMax * 2; // 显示范围: 0 到 2倍最大推荐值
+  const lowPct = (velMin / range) * 100;
+  const okPct = ((velMax - velMin) / range) * 100;
+  const highPct = 100 - lowPct - okPct;
+
+  const segs = document.querySelectorAll('#rangeBar .range-seg');
+  segs[0].style.width = lowPct + '%';
+  segs[1].style.width = okPct + '%';
+  segs[2].style.width = highPct + '%';
+}
+
+// ==================== 核心计算 ====================
+function calculate() {
+  const flowRate = parseFloat(document.getElementById('flowRate').value);
+  const flowUnit = document.getElementById('flowUnit').value;
+  const flowType = document.querySelector('input[name="flowType"]:checked').value; // 'vol' or 'mass'
+  let velocity = parseFloat(document.getElementById('velocity').value);
+  const pipeLength = parseFloat(document.getElementById('pipeLength').value) || 100;
+  const roughnessMM = parseFloat(document.getElementById('roughness').value);
+  const pipeSeries = parseInt(document.getElementById('pipeSeries').value); // 1 or 2
+  const sel = document.getElementById('fluidType');
+  const opt = sel.options[sel.selectedIndex];
+
+  if (!flowRate || flowRate <= 0) { alert('请输入有效的流量值'); return; }
+  if (!velocity || velocity <= 0) { alert('请输入有效的流速值'); return; }
+
+  // 获取流体属性
+  let density, viscosity, velMin, velMax;
+  if (sel.value === 'custom') {
+    density = parseFloat(document.getElementById('customDensity').value);
+    viscosity = parseFloat(document.getElementById('customViscosity').value);
+    velMin = parseFloat(document.getElementById('customVelMin').value) || 0;
+    velMax = parseFloat(document.getElementById('customVelMax').value) || 100;
+    if (!density || !viscosity) { alert('自定义介质请填写密度和粘度'); return; }
+  } else {
+    density = parseFloat(opt.dataset.density);
+    viscosity = parseFloat(opt.dataset.viscosity);
+    velMin = parseFloat(opt.dataset.velMin);
+    velMax = parseFloat(opt.dataset.velMax);
+  }
+
+  // 流量转换到 m³/s
+  let Q; // m³/s
+  if (flowType === 'mass') {
+    // 质量流量: 先转为 kg/s，再除以密度得 m³/s
+    let M; // kg/s
+    switch(flowUnit) {
+      case 'kgh': M = flowRate / 3600; break;
+      case 'kgs': M = flowRate; break;
+      case 'th': M = flowRate * 1000 / 3600; break;
+      case 'gs': M = flowRate / 1000; break;
+      default: M = flowRate / 3600;
+    }
+    Q = M / density;
+  } else {
+    // 体积流量
+    switch(flowUnit) {
+      case 'm3h': Q = flowRate / 3600; break;
+      case 'm3s': Q = flowRate; break;
+      case 'Ls': Q = flowRate / 1000; break;
+      case 'Lmin': Q = flowRate / 60000; break;
+      case 'Nm3h':
+        // Nm³/h 标况体积，按常温常压近似 = 实际 m³/h
+        Q = flowRate / 3600;
+        break;
+      default: Q = flowRate / 3600;
+    }
+  }
+
+  // 1. 计算所需内径 d = sqrt(4Q/(πv))
+  const dCalc = Math.sqrt(4 * Q / (Math.PI * velocity)) * 1000; // mm
+
+  // 2. 匹配标准管径: 找内径 >= 计算内径的最小标准管 (基于选定系列)
+  let selectedPipe = null;
+  let nextUpPipe = null;
+  let nextDownPipe = null;
+
+  for (let i = 0; i < pipeDatabase.length; i++) {
+    if (getField(pipeDatabase[i], pipeSeries, 'id') >= dCalc) {
+      selectedPipe = pipeDatabase[i];
+      if (i > 0) nextDownPipe = pipeDatabase[i - 1];
+      if (i < pipeDatabase.length - 1) nextUpPipe = pipeDatabase[i + 1];
+      break;
+    }
+  }
+
+  // 如果计算值超过最大管径
+  if (!selectedPipe) {
+    selectedPipe = pipeDatabase[pipeDatabase.length - 1];
+    nextDownPipe = pipeDatabase[pipeDatabase.length - 2];
+    nextUpPipe = null;
+  }
+
+  const selectedOD = getField(selectedPipe, pipeSeries, 'od');
+  const selectedWT = getField(selectedPipe, pipeSeries, 'wt');
+  const selectedID = getField(selectedPipe, pipeSeries, 'id');
+
+  // 3. 计算实际流速
+  const actualArea = Math.PI * Math.pow(selectedID / 1000, 2) / 4; // m²
+  const actualVelocity = Q / actualArea; // m/s
+  const requiredArea = Math.PI * Math.pow(dCalc / 1000, 2) / 4; // m²
+
+  // 4. 雷诺数 Re = ρ * v * d / μ
+  const Re = density * actualVelocity * (selectedID / 1000) / viscosity;
+
+  // 5. 流态判定
+  let flowRegime, regimeClass, regimeColor, dotClass;
+  if (Re < 2300) {
+    flowRegime = '层流 (Laminar)';
+    regimeClass = 'status-ok';
+    regimeColor = '#34d399';
+    dotClass = 'dot-laminar';
+  } else if (Re < 4000) {
+    flowRegime = '过渡区 (Transition)';
+    regimeClass = 'status-warn';
+    regimeColor = '#fbbf24';
+    dotClass = 'dot-transition';
+  } else {
+    flowRegime = '湍流 (Turbulent)';
+    regimeClass = 'status-ok';
+    regimeColor = '#f87171';
+    dotClass = 'dot-turbulent';
+  }
+
+  // 6. 摩擦系数 (Colebrook-White 近似)
+  const epsilon = roughnessMM / 1000; // 转换为 m
+  const D = selectedID / 1000; // m
+  let f = 0.02; // 初始猜测
+
+  if (Re > 0) {
+    if (Re < 2300) {
+      // 层流: f = 64/Re
+      f = 64 / Re;
+    } else {
+      // 湍流: Colebrook-White 迭代
+      const relRough = epsilon / D;
+      for (let iter = 0; iter < 20; iter++) {
+        const lhs = 1 / Math.sqrt(f);
+        const rhs = -2 * Math.log10(relRough / 3.7 + 2.51 / (Re * Math.sqrt(f)));
+        f = 1 / Math.pow(rhs, 2);
+      }
+    }
+  }
+
+  // 7. 压降 (Darcy-Weisbach) ΔP = f * (L/D) * (ρ*v²/2)
+  const deltaP_Pa = f * (pipeLength / D) * (density * Math.pow(actualVelocity, 2) / 2);
+  const deltaP_kPa = deltaP_Pa / 1000;
+  const deltaP_bar = deltaP_Pa / 100000;
+  const deltaP_per100m = deltaP_Pa / (pipeLength / 100) / 1000; // kPa/100m
+
+  // 8. 流速评估
+  let velStatus, velStatusClass;
+  const velRatio = actualVelocity / velocity;
+  if (velMin > 0 && velMax < 100) {
+    if (actualVelocity < velMin * 0.7) {
+      velStatus = '实际流速偏低，可能造成沉积';
+      velStatusClass = 'status-warn';
+    } else if (actualVelocity > velMax * 1.5) {
+      velStatus = '实际流速偏高，注意冲蚀和压降';
+      velStatusClass = 'status-danger';
+    } else {
+      velStatus = '实际流速在合理范围内';
+      velStatusClass = 'status-ok';
+    }
+  } else {
+    velStatus = '';
+    velStatusClass = '';
+  }
+
+  // ==================== 渲染结果 ====================
+  const resultsHtml = buildResultsHTML({
+    dCalc, selectedPipe, nextUpPipe, nextDownPipe,
+    selectedOD, selectedWT, selectedID, pipeSeries,
+    actualVelocity, velocity, pipeLength,
+    Re, flowRegime, regimeClass, regimeColor, dotClass,
+    f, deltaP_kPa, deltaP_bar, deltaP_per100m,
+    Q, actualArea, requiredArea,
+    velStatus, velStatusClass, velRatio
+  });
+
+  document.getElementById('resultsContent').innerHTML = resultsHtml;
+  document.getElementById('resultsCard').style.display = '';
+  savedResultsDiameter = resultsHtml; // 保存结果
+
+  // 渲染管道表格
+  renderPipeTable(selectedPipe, pipeSeries);
+  document.getElementById('tableCard').style.display = '';
+  const seriesLabel = pipeSeries === 1 ? '系列I (英制管)' : '系列II (公制管)';
+  document.getElementById('tableNote').textContent =
+    `推荐管径: ${selectedPipe.dn} ${seriesLabel} (ID=${selectedID.toFixed(1)}mm)`;
+}
+
+function buildResultsHTML(data) {
+  const { dCalc, selectedPipe, nextUpPipe, nextDownPipe,
+    selectedOD, selectedWT, selectedID, pipeSeries,
+    actualVelocity, Re, flowRegime, regimeClass, dotClass,
+    f, deltaP_kPa, deltaP_bar, deltaP_per100m,
+    Q, velStatus, velStatusClass } = data;
+
+  const ndPipe = nextDownPipe, nuPipe = nextUpPipe;
+  const ndID = ndPipe ? getField(ndPipe, pipeSeries, 'id') : 0;
+  const nuID = nuPipe ? getField(nuPipe, pipeSeries, 'id') : 0;
+  const seriesLabel = pipeSeries === 1 ? '系列I (英制管)' : '系列II (公制管)';
+
+  // 流速警告
+  let velWarning = '';
+  if (actualVelocity < 1.0) {
+    velWarning = `<div class="warning-box show">⚠ 实际流速低于 1.0 m/s，请注意管道沉降和堵塞风险</div>`;
+  } else if (actualVelocity > 8.0) {
+    velWarning = `<div class="warning-box show danger">⚠ 实际流速超过 8.0 m/s，请注意管道冲蚀、振动和噪音</div>`;
+  } else if (actualVelocity > 5.0) {
+    velWarning = `<div class="warning-box show">💡 实际流速较高 (&gt;5 m/s)，请确认管道材料可承受冲蚀</div>`;
+  }
+
+  // 流速等级
+  let velClass = 'result-value';
+  if (actualVelocity < 0.5 || actualVelocity > 10) velClass = 'result-value danger';
+  else if (actualVelocity < 1.0 || actualVelocity > 6) velClass = 'result-value warn';
+
+  return `
+    <div class="highlight-card">
+      <div style="font-size:13px; color:#94a3b8; margin-bottom:4px;">推荐标准管径 (${seriesLabel})</div>
+      <div class="pipe-size">${selectedPipe.dn} / NPS ${selectedPipe.nps}</div>
+      <div class="pipe-detail">
+        外径 Ø${selectedOD}mm × 壁厚 ${selectedWT}mm  |  实际内径 ${selectedID}mm
+      </div>
+      ${nuPipe ? `<div class="pipe-detail">⬆ 上一档: ${nuPipe.dn} (ID=${nuID.toFixed(1)}mm)</div>` : ''}
+      ${ndPipe ? `<div class="pipe-detail">⬇ 下一档: ${ndPipe.dn} (ID=${ndID.toFixed(1)}mm)</div>` : ''}
+    </div>
+
+    <div class="result-grid" style="margin-top:16px;">
+      <div class="result-card">
+        <div class="rc-label">计算所需内径</div>
+        <div class="rc-value">${dCalc.toFixed(1)}<span class="rc-unit">mm</span></div>
+        <div class="rc-note">截面积: ${(Math.PI*Math.pow(dCalc/1000,2)/4*10000).toFixed(1)} cm²</div>
+      </div>
+      <div class="result-card">
+        <div class="rc-label">实际管内流速</div>
+        <div class="${velClass}">${actualVelocity.toFixed(2)}<span class="rc-unit">m/s</span></div>
+        <div class="rc-note">
+          ${velStatus ? `<span class="status-badge ${velStatusClass}">${velStatus}</span>` : ''}
+        </div>
+      </div>
+      <div class="result-card">
+        <div class="rc-label">雷诺数 Re</div>
+        <div class="rc-value">${Re < 10000 ? Re.toFixed(0) : Re.toExponential(2)}</div>
+        <div class="rc-note">
+          <span class="status-badge ${regimeClass}">${flowRegime}</span>
+        </div>
+      </div>
+      <div class="result-card">
+        <div class="rc-label">压降 (每100m)</div>
+        <div class="rc-value">${deltaP_per100m.toFixed(2)}<span class="rc-unit">kPa</span></div>
+        <div class="rc-note">总压降 ${deltaP_kPa.toFixed(2)} kPa (${deltaP_bar.toFixed(4)} bar)</div>
+      </div>
+    </div>
+
+    <div class="info-bar">
+      <div class="info-chip">
+        <div class="dot ${dotClass}"></div>
+        Re = ${Re < 10000 ? Re.toFixed(0) : Re.toExponential(2)}
+      </div>
+      <div class="info-chip">f = ${f.toFixed(4)}</div>
+      <div class="info-chip">ΔP/100m = ${deltaP_per100m.toFixed(2)} kPa</div>
+    </div>
+
+    ${velWarning}
+
+    <div style="margin-top:16px; text-align:center;">
+      ${generatePipeSVG(selectedOD, selectedID)}
+      <div style="font-size:12px; color:#64748b; margin-top:6px;">
+        管道截面示意  |  OD: ${selectedOD}mm  |  ID: ${selectedID}mm  |  ${seriesLabel}
+      </div>
+    </div>
+  `;
+}
+
+function generatePipeSVG(od, id) {
+  const scale = Math.min(200 / od, 3);
+  const rOuter = od * scale / 2;
+  const rInner = id * scale / 2;
+  const cx = 120, cy = 120;
+  const size = 240;
+
+  return `
+  <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="pipeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#475569"/>
+        <stop offset="50%" style="stop-color:#64748b"/>
+        <stop offset="100%" style="stop-color:#334155"/>
+      </linearGradient>
+      <linearGradient id="innerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#1e293b"/>
+        <stop offset="100%" style="stop-color:#0f172a"/>
+      </linearGradient>
+    </defs>
+    <circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="url(#pipeGrad)" stroke="#94a3b8" stroke-width="0.5"/>
+    <circle cx="${cx}" cy="${cy}" r="${rInner}" fill="url(#innerGrad)" stroke="#475569" stroke-width="0.5"/>
+
+    <!-- 标注线 OD -->
+    <line x1="${cx}" y1="${cy}" x2="${cx + rOuter}" y2="${cy}" stroke="#60a5fa" stroke-width="1" stroke-dasharray="3,2"/>
+    <text x="${cx + rOuter/2}" y="${cy - 5}" fill="#60a5fa" font-size="10" text-anchor="middle">OD</text>
+
+    <!-- 标注线 ID (水平线，从圆心向右延伸，位于OD线下方) -->
+    <line x1="${cx}" y1="${cy + 20}" x2="${cx + rInner}" y2="${cy + 20}" stroke="#34d399" stroke-width="1" stroke-dasharray="3,2"/>
+    <text x="${cx + rInner/2}" y="${cy + 16}" fill="#34d399" font-size="10" text-anchor="middle">ID</text>
+
+    <!-- 中心点 -->
+    <circle cx="${cx}" cy="${cy}" r="2" fill="#94a3b8"/>
+
+    <!-- 尺寸标注 -->
+    <text x="${cx}" y="${cy + rOuter + 18}" fill="#94a3b8" font-size="11" text-anchor="middle">
+      OD ${od}mm | ID ${id}mm | t ${((od-id)/2).toFixed(1)}mm
+    </text>
+  </svg>`;
+}
+
+// ==================== 管道表格 ====================
+function renderPipeTable(selectedPipe, pipeSeries) {
+  const tbody = document.getElementById('pipeTableBody');
+  let html = '';
+  pipeDatabase.forEach(p => {
+    const isSelected = p.dn === selectedPipe.dn;
+    const od = getField(p, pipeSeries, 'od');
+    const wt = getField(p, pipeSeries, 'wt');
+    const id = getField(p, pipeSeries, 'id');
+    const area = (Math.PI * Math.pow(id / 10, 2) / 4).toFixed(1); // cm²
+    html += `
+      <tr class="${isSelected ? 'selected' : ''}">
+        <td>${p.dn} ${isSelected ? '<span class="selected-badge">推荐</span>' : ''}</td>
+        <td>${od}</td>
+        <td>${wt}</td>
+        <td>${id}</td>
+        <td>${area}</td>
+        <td>${p.nps}</td>
+      </tr>`;
+  });
+  tbody.innerHTML = html;
+}
+
+// ==================== 流量类型切换 ====================
+function onFlowTypeChange() {
+  const flowType = document.querySelector('input[name="flowType"]:checked').value;
+  const unitSelect = document.getElementById('flowUnit');
+
+  if (flowType === 'mass') {
+    unitSelect.innerHTML = `
+      <option value="kgh" selected>kg/h</option>
+      <option value="kgs">kg/s</option>
+      <option value="th">t/h</option>
+      <option value="gs">g/s</option>`;
+  } else {
+    unitSelect.innerHTML = `
+      <option value="m3h" selected>m³/h</option>
+      <option value="m3s">m³/s</option>
+      <option value="Ls">L/s</option>
+      <option value="Lmin">L/min</option>
+      <option value="Nm3h">Nm³/h (标方)</option>`;
+  }
+}
+
+// 点击推荐流速徽章
+document.getElementById('velRecommend').onclick = function() {
+  const sel = document.getElementById('fluidType');
+  const opt = sel.options[sel.selectedIndex];
+  if (sel.value !== 'custom') {
+    const velMin = parseFloat(opt.dataset.velMin);
+    const velMax = parseFloat(opt.dataset.velMax);
+    document.getElementById('velocity').value = ((velMin + velMax) / 2).toFixed(1);
+    updateRangeBar();
+  }
+};
+
+// 初始状态: 先从localStorage恢复，再绑定自动保存
+bindAutoSave();
+loadState();
+updateRangeBar();
+onFluidChange();
+</script>
+
+</body>
+</html>
